@@ -467,3 +467,48 @@ azahar-nano: perf: game 55.5 fps, system 54.5 fps, speed 93%
 `AudioSystem::getService` 无限重试（每秒一条 `waiting for media.audio_flinger`），
 **一帧都不渲染**，日志停在 `Audio SetSink type 0 device 'Auto'`。
 `service list | grep media.audio_flinger` 能确认；`start audioserver` 后恢复。
+
+## 11. v44-minimal：不内置任何模拟器的极简版（2026-12-03）
+
+在 v43r4 基础上只做「删」：不改 GPT，不动 p1..p3、p6..p9，仅改 p4 system / p5 vendor。
+工具与逐文件清单见 **[device/ngp45ht/minimal/README.md](../../device/ngp45ht/minimal/README.md)**。
+
+| 项 | 内容 |
+|---|---|
+| p4 system（+1044 MiB 空闲） | RetroArch 本体 + 170 核心包 340.3/174.9 MiB、`roms.tar.zst` 166.6 MiB（210 示例 ROM）、Vita3K 种子 125.7 MiB、PPSSPP/Flycast/M64Plus/DraStic 的 apk+解包包、nano 全套（`gammaos-nano` + `nano_shaderc` + `nano_xmb` 资源树 ≈78 MiB）、AzaharSf / DrasticSf 壳、手柄拼音 `NgpIme`、摇杆灯 `JoystickLedPicker` |
+| p5 vendor（+205 MiB 空闲） | `/etc/ngp/emulators`（ARMSX2 71.5 / Azahar 47.9 / Vita3K+ 23.9 / NetherSX2 20.6 MiB）、`/azahar` core 36.5 MiB、`/app/NgpOverlay`（悬浮窗开关）、stickled + ws2812 工具、azahar 预置配置 |
+| 保留 | LANGOS 前端、MiXplorer、Aurora Store、KernelSU-Next 管理器、电源灯、GammaEQ、设置/文件等系统件 |
+| 追加体验 | `ngp-fixup.sh` 首启默认开 Wi-Fi（marker 只生效一次）；`_APPS7` 复查清单缩成 2 个包（否则每次开机重跑 setup.sh） |
+| 交付 | `GammaOSCore-NGP45HT-20261201-v44-minimal.img` md5 `b599f88893586f290874821e26b8b85c`，xz 863,070,472 B（比 v43r4 的 1.90 GiB 小 57.7%） |
+
+### 三个必须记住的坑
+
+1. **`debugfs` 删完必须立刻 `e2fsck`，清零要排在 fsck 之后。**
+   `rm` 会在块位图里留下「在用却标空闲」的块（实测 `+6868 +80734`）。首版顺序是
+   「删 → 写 apps.list → 清零 → fsck」，结果 apps.list 被写进了
+   `/system/apex/com.android.adservices.apex` 的块、`BasicDreams.odex` 被清零，
+   **开机过 logo 后黑屏**（apexd 校验失败）。正确顺序：删 → fsck → 断言位图干净 → 写 → fsck → 断言 → 清零 → fsck。
+2. **ext4 删文件不清数据块**：只删不零，xz 只小 22 KB，且删掉的付费 APK（DraStic）仍可从镜像刨出。
+   清零后 xz 从 1.90 GiB 掉到 827 MiB。回写不能「零块 seek 跳过」，否则旧字节留在原处。
+3. **不能拿仓库 HEAD 的 `ngp-fixup.sh` 覆盖镜像里那份**：仓库版 59497 B，v43r4 镜像内 58213 B
+   （md5 `2e1c424f…`）。`patch_fixup.py` 先 dump 镜像自带那份，只打三处文本补丁，锚点找不到直接失败。
+
+### KernelSU-Next 管理器不要做成 system app
+
+预置到 `/system/app/KernelSUNext/` 后 v3.3.0 启动即崩：
+
+```
+java.lang.SecurityException: Writable dex file
+'/data/user_de/0/com.rifsxd.ksunext/cache/main.jar' is not allowed.
+  → com.rifsxd.ksunext:root:0 FATAL
+```
+
+回退为上游做法（APK 留 `/system/etc`，首启 `pm install` 到 `/data/app`）后正常。
+另：本机 `CONFIG_KSU=y` 但用户态没起（`/data/adb` 为空），管理器界面显示「未安装」，
+实际 root 来自厂商 setuid `/vendor/bin/su`（`-rwsr-xr-x`），任何 App 调 su 都直接拿到 root、无授权弹窗。
+
+### 电源菜单的 Boot Nano
+
+电源菜单里那项属于 framework.jar 硬编码添加，不读 `config_globalActionsList`（改 token、改资源、
+查 RRO 均无效，已在设备上实测）。nano 已从镜像移除，该项点了没反应，**决定保留不删**：
+彻底去掉需要改 boot classpath 的 dex + oat，风险不成比例。

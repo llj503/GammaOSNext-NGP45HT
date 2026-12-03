@@ -1,0 +1,16 @@
+# GammaOS first-boot app list —— NGP45HT 极简版（v44-minimal）
+#
+# 由 /system/bin/setup.sh 的 install_apps 逐行安装，格式：
+#   显示名 | 包名 | 源 | 条件 | 后置钩子
+#
+# 极简版原则：镜像不内置任何模拟器 / 前端内核 / 固件种子，
+#   只留两件"让玩家自己把东西装进来"的工具：
+#     MiXplorer   文件管理器（把手柄 ROM 从 TF 卡/U 盘搬进 /storage/emulated/0/ROMs）
+#     Aurora Store 应用商店（匿名登录 Google Play 下载 RetroArch / PPSSPP / DraStic 等）
+#   PPSSPP / DraStic / Flycast / M64Plus FZ / RetroArch 五行已删除。
+#   首启不再解包 1.1 GB 的 RetroArch 核心包，也不再解任何 *.tar.zst 配置。
+#
+# 注意：ngp-fixup.sh 的 _APPS7 复查清单必须与本文件一致，
+#   否则装不全会每次开机重跑 setup.sh（极简版判据只有 MiXplorer + Aurora Store）。
+MiXplorer|com.mixplorer|/system/etc/MiXplorer_v6.64.3-API29_B23090720.apk||
+Aurora Store|com.aurora.store|/system/etc/AuroraStore_4.6.2.apk||post_aurora
