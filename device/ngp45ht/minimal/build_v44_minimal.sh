@@ -20,7 +20,8 @@
 #     · 删 /azahar（3DS core + 4 个 AdrenoTools hook，约 37 MB）、/bin/azahar-nano-zh
 #     · 删 /etc/ngp/azahar、/etc/ngp/retroarch-zh、/etc/ngp/ps2prefs.xml
 #     · 删 NGP 定制小应用：手柄拼音（/system/app/NgpIme + 安装源）、悬浮窗开关
-#       （/vendor/app/NgpOverlay + /bin/ngp-overlay）、摇杆灯（app + stickled + ws2812 工具）
+#       （/vendor/app/NgpOverlay + /bin/ngp-overlay）
+#     · 摇杆灯（JoystickLedPicker + stickled + ws2812 + -zh 汉化包）**保留**
 #     · 覆盖 /bin/ngp-fixup.sh → MINIMAL=1 分支（不首装模拟器、复查清单只 2 个包）
 #     · 新增 /etc/ngp/minimal 标记（fixup 据此走极简分支；删掉它即回滚行为）
 #
@@ -102,9 +103,8 @@ DEL_SYS=(
     /system/etc/nano_esde_themes
     /system/etc/nano_xmb
     /system/etc/init/gammaos-nano.rc
-    # NGP 定制小应用：手柄拼音输入法、摇杆灯设置（v44-minimal 起全部移除）
+    # NGP 定制小应用：手柄拼音输入法（移除）；摇杆灯按玩家要求保留（r6 起）
     /system/app/NgpIme
-    /system/app/JoystickLedPicker
 )
 
 DEL_VEN=(
@@ -121,17 +121,12 @@ DEL_VEN=(
     # 悬浮窗开关（vendor app，开机被 PackageManager 扫描安装成 com.ngp.overlay）
     /app/NgpOverlay
     /bin/ngp-overlay
-    # 摇杆灯：stickled 守护脚本 + WS2812 工具 + init 服务（电源灯 ngp-powerled 保留）
-    /bin/ngp-stickled.sh
-    /bin/ws2812-common
-    /etc/init/ngp-stickled.rc
-    # 上面三个 app 的安装源 / 汉化包
+    # 上手柄拼音的安装源（摇杆灯的 stickled 工具链与 -zh 汉化包 r6 起保留）
     /etc/ngp/NgpIme-0.1.1.apk
-    /etc/ngp/JoystickLedPicker-zh.apk
 )
 
 # 删完必须不存在的抽样断言
-ASSERT_ABSENT_SYS=(/system/app/AzaharSf /system/app/DrasticSf /system/app/NgpIme /system/app/JoystickLedPicker /system/bin/drastic-nano /system/bin/gammaos-nano /system/etc/nano_xmb /system/etc/retroarch.tar.zst /system/etc/ngp/vita3k /system/etc/roms.tar.zst)
+ASSERT_ABSENT_SYS=(/system/app/AzaharSf /system/app/DrasticSf /system/app/NgpIme /system/bin/drastic-nano /system/bin/gammaos-nano /system/etc/nano_xmb /system/etc/retroarch.tar.zst /system/etc/ngp/vita3k /system/etc/roms.tar.zst)
 ASSERT_ABSENT_VEN=(/etc/ngp/emulators /azahar /bin/azahar-nano-zh /app/NgpOverlay /etc/ngp/NgpIme-0.1.1.apk)
 
 # 必须还在的抽样（防止误删到前端/商店，交付出去变成一块砖）
@@ -402,6 +397,10 @@ fi
 $PYX "$SURG" exists "$OUT?offset=$P4_OFF" /system/etc/KernelSUNext.apk >/dev/null 2>&1 \
     && say "  OK   /system/etc/KernelSUNext.apk 安装源仍在（首启 pm install 用）" \
     || { say "  FAIL 安装源丢失"; fail=1; }
+for q in /system/app/JoystickLedPicker/JoystickLedPicker.apk; do
+    $PYX "$SURG" exists "$OUT?offset=$P4_OFF" "$q" >/dev/null 2>&1 \
+        && say "  OK   摇杆灯保留 $q" || { say "  FAIL 摇杆灯缺失 $q"; fail=1; }
+done
 say "  -- 与基线逐文件比对（防清零误伤在用块）--"
 chk_same_as_base "$OUT" "$P4_OFF" \
     /system/apex/com.android.adservices.apex \

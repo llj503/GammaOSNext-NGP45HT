@@ -475,11 +475,11 @@ azahar-nano: perf: game 55.5 fps, system 54.5 fps, speed 93%
 
 | 项 | 内容 |
 |---|---|
-| p4 system（+1044 MiB 空闲） | RetroArch 本体 + 170 核心包 340.3/174.9 MiB、`roms.tar.zst` 166.6 MiB（210 示例 ROM）、Vita3K 种子 125.7 MiB、PPSSPP/Flycast/M64Plus/DraStic 的 apk+解包包、nano 全套（`gammaos-nano` + `nano_shaderc` + `nano_xmb` 资源树 ≈78 MiB）、AzaharSf / DrasticSf 壳、手柄拼音 `NgpIme`、摇杆灯 `JoystickLedPicker` |
-| p5 vendor（+205 MiB 空闲） | `/etc/ngp/emulators`（ARMSX2 71.5 / Azahar 47.9 / Vita3K+ 23.9 / NetherSX2 20.6 MiB）、`/azahar` core 36.5 MiB、`/app/NgpOverlay`（悬浮窗开关）、stickled + ws2812 工具、azahar 预置配置 |
-| 保留 | LANGOS 前端、MiXplorer、Aurora Store、KernelSU-Next 管理器、电源灯、GammaEQ、设置/文件等系统件 |
+| p4 system（+1041 MiB 空闲） | RetroArch 本体 + 170 核心包 340.3/174.9 MiB、`roms.tar.zst` 166.6 MiB（210 示例 ROM）、Vita3K 种子 125.7 MiB、PPSSPP/Flycast/M64Plus/DraStic 的 apk+解包包、nano 全套（`gammaos-nano` + `nano_shaderc` + `nano_xmb` 资源树 ≈78 MiB）、AzaharSf / DrasticSf 壳、手柄拼音 `NgpIme`、摇杆灯 `JoystickLedPicker` |
+| p5 vendor（+201 MiB 空闲） | `/etc/ngp/emulators`（ARMSX2 71.5 / Azahar 47.9 / Vita3K+ 23.9 / NetherSX2 20.6 MiB）、`/azahar` core 36.5 MiB、`/app/NgpOverlay`（悬浮窗开关）、azahar 预置配置 |
+| 保留 | LANGOS 前端、MiXplorer、Aurora Store、KernelSU-Next 管理器、电源灯、**摇杆灯（r6 起恢复）**、GammaEQ、设置/文件等系统件 |
 | 追加体验 | `ngp-fixup.sh` 首启默认开 Wi-Fi（marker 只生效一次）；`_APPS7` 复查清单缩成 2 个包（否则每次开机重跑 setup.sh） |
-| 交付 | `GammaOSCore-NGP45HT-20261201-v44-minimal.img` md5 `b599f88893586f290874821e26b8b85c`，xz 863,070,472 B（比 v43r4 的 1.90 GiB 小 57.7%） |
+| 交付 | `GammaOSCore-NGP45HT-20261201-v44-minimal.img` md5 `ca697fb2bcad4032e44dbe2fb3ac23ba`，xz 865,148,444 B（比 v43r4 的 1.90 GiB 小 57.6%） |
 
 ### 三个必须记住的坑
 

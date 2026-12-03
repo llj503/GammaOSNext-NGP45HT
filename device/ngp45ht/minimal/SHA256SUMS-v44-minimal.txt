@@ -1,4 +1,4 @@
-# v44-minimal 镜像校验清单（2026-12-02 r5：去模拟器/nano/NGP小应用 + Wi-Fi 默认开；KernelSU 管理器回退为 /data/app）
+# v44-minimal 镜像校验清单（2026-12-03 r6：去模拟器/nano/手柄拼音/悬浮窗；摇杆灯保留）
 #
 # r1（2026-12-01）有致命 bug：清零步骤跑在 e2fsck 之前，把 debugfs 删除后「在用却标空闲」
 # 的两个块清掉了 —— 其中一块属于 /system/apex/com.android.adservices.apex，另一块属于
@@ -17,17 +17,18 @@ sha256   bdbe66b484ff7aefdacf85ac0aaaa1b78138e4ea8b23745d9e5e1ecc97c7d6df  Gamma
 size     5451564032
 xz-size  2041987380
 
-# ---- 交付物：极简版 r5（唯一有效版本）----
-md5      b599f88893586f290874821e26b8b85c  GammaOSCore-NGP45HT-20261201-v44-minimal.img
-sha256   32f0e4f5b7e26d83cffda832943a877403ba547ed5d558ad50255f658ed2735a  GammaOSCore-NGP45HT-20261201-v44-minimal.img
+# ---- 交付物：极简版 r6（唯一有效版本，摇杆灯保留）----
+md5      ca697fb2bcad4032e44dbe2fb3ac23ba  GammaOSCore-NGP45HT-20261201-v44-minimal.img
+sha256   22e6360f7952122a856e0489acfd09a3c3745d928c0be55eb5728ea4155d09a7  GammaOSCore-NGP45HT-20261201-v44-minimal.img
 size     5451564032
-md5      1b2be8587a1599d78b61f686f66909e9  GammaOSCore-NGP45HT-20261201-v44-minimal.img.xz
-sha256   9d2ec926df4026054defa5c4b0c3b9e88c06a8cd68a97235347fe4080186ccbd  GammaOSCore-NGP45HT-20261201-v44-minimal.img.xz
-xz-size  863070472
+md5      6499062b1ccff2de75ad576a562684cf  GammaOSCore-NGP45HT-20261201-v44-minimal.img.xz
+sha256   b189c6357e22800b5f748fee4b52c03d0e8a693c12626428e2b03f72bdb2da7c  GammaOSCore-NGP45HT-20261201-v44-minimal.img.xz
+xz-size  865148444
 
-# ---- 历史版本（均被 r5 取代）----
+# ---- 历史版本（均被 r6 取代）----
 md5      2f10fc9ecf1fafec4df9bf5733cc84bb  r2 img（设备验证过开机）[被取代]
 md5      814be34b614b1014834435522a6b2690  r3 img（+Wi-Fi 默认开，root 管理器误做成 system app）[被取代]
+md5      b599f88893586f290874821e26b8b85c  r5 img（去手柄拼音/悬浮窗/摇杆灯）[被 r6 取代：摇杆灯恢复]
 md5      c4d8dc6b0bd508a9a3d7d84d60a001c2  r4 img（同上 + 去 NGP 小应用）[被取代]
 
 # ---- 作废版本（r1，2026-12-01，adservices.apex 被清零导致黑屏）----
@@ -42,8 +43,8 @@ md5      （r5 已回退）                       system/app/KernelSUNext/* 不�
 md5      e4a45b7144695218e1503410c9e3ab1e  vendor/etc/init/ngp-fixup.rc   (未改动)
 
 # ---- 空间 ----
-p4 system 空闲 338 → 1382 MiB（+1044 MiB）
-p5 vendor 空闲 112 → 317 MiB（+205 MiB）
+p4 system 空闲 338 → 1379 MiB（+1041 MiB）
+p5 vendor 空闲 112 → 313 MiB（+201 MiB）
 整镜像 xz 1.90 GiB → 827 MiB（-57.5%）
 
 # ---- r2 校验记录 ----
@@ -97,3 +98,11 @@ p5 vendor 空闲 112 → 317 MiB（+205 MiB）
 # 管理器界面显示「未安装 / 点击安装」；实际 root 来自厂商 setuid /vendor/bin/su
 # （-rwsr-xr-x root:root）。所以任何 App 调 su 都直接拿到 root，没有授权弹窗，
 # KernelSU-Next 里也无从授权 —— 这是内核 KSU 未生效的固件现状，不是本镜像引入。
+
+# ---- r6（相对 r5）----
+# 摇杆灯恢复：/system/app/JoystickLedPicker、/vendor/bin/ngp-stickled.sh、
+#   /vendor/bin/ws2812-common、/vendor/etc/init/ngp-stickled.rc、
+#   /vendor/etc/ngp/JoystickLedPicker-zh.apk（fixup ⑩ 的 bind 汉化随之恢复）
+# 手柄拼音（NgpIme + 安装源）与悬浮窗（NgpOverlay + /bin/ngp-overlay）仍移除。
+# 校验：p4 e2fsck -fn clean（6649 文件）；逐文件比对与基线差异 0；xz -t 通过；
+#      xz -dc | md5sum = ca697fb2…（与裸镜像一致）

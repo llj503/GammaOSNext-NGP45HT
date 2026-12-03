@@ -3,10 +3,25 @@
 不重编系统，只对 v43r4 的 p4(system) / p5(vendor) 做**文件删除 + 两个文件覆盖**，
 GPT 与 p1..p3、p6..p9 字节级不动。模拟器（含 RetroArch）与 nano 前端全部由玩家自行安装。
 
-**已实跑出片（r5）**：`GammaOSCore-NGP45HT-20261201-v44-minimal.img`（5,451,564,032 B，xz 827 MiB，
+**已实跑出片（r6）**：`GammaOSCore-NGP45HT-20261201-v44-minimal.img`（5,451,564,032 B，xz 827 MiB，
 比 v43r4 的 1.90 GiB 小 57.5%）。哈希与校验记录见仓库根 `SHA256SUMS-v44-minimal.txt`。
 **r1 已作废**：它把 `adservices.apex` 的一个块清零，开机过 logo 后黑屏，详见「坑 3」。
 r2 已在设备上验过开机与清空模拟器；r3 在其上追加两项体验改动（默认开 Wi-Fi、root 管理器内置）。
+
+### r6：摇杆灯恢复
+
+按玩家反馈，r4/r5 删掉的摇杆灯整链在 r6 全部恢复：
+
+| 恢复项 | 路径 |
+| --- | --- |
+| 设置界面 | `/system/app/JoystickLedPicker`（含 oat） |
+| 汉化包 | `/vendor/etc/ngp/JoystickLedPicker-zh.apk`（`ngp-fixup.sh` ⑩ 段 bind 到上面的 apk） |
+| LED 守护 | `/vendor/bin/ngp-stickled.sh`、`/vendor/bin/ws2812-common`、`/vendor/etc/init/ngp-stickled.rc` |
+
+仍保持移除：手柄拼音（`NgpIme` + `/vendor/etc/ngp/NgpIme-0.1.1.apk`）、悬浮窗开关
+（`/vendor/app/NgpOverlay` + `/vendor/bin/ngp-overlay`）、nano 全链、全部模拟器。
+
+> 对应地，`p4` 空闲 1041 MiB、`p5` 空闲 201 MiB（比 r5 各少 ~3 / ~4 MiB，即灯效链的体积）。
 
 ### r5 事故修复：KernelSU 管理器不能做成 system app
 

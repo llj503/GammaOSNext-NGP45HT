@@ -16,7 +16,7 @@ set -euo pipefail
 IMG=${IMG:-/home/llj503/ngp45htgammaos/GammaOSCore-NGP45HT-20261201-v44-minimal.img}
 TARGET=${1:-/dev/sda}
 DRY=${DRY:-0}
-EXPECT_MD5=b599f88893586f290874821e26b8b85c
+EXPECT_MD5=ca697fb2bcad4032e44dbe2fb3ac23ba
 
 die() { echo "!! $*" >&2; exit 1; }
 [ -f "$IMG" ] || die "镜像不存在：$IMG"
