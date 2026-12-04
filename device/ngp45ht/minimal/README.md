@@ -3,10 +3,31 @@
 不重编系统，只对 v43r4 的 p4(system) / p5(vendor) 做**文件删除 + 两个文件覆盖**，
 GPT 与 p1..p3、p6..p9 字节级不动。模拟器（含 RetroArch）与 nano 前端全部由玩家自行安装。
 
-**已实跑出片（r6）**：`GammaOSCore-NGP45HT-20261201-v44-minimal.img`（5,451,564,032 B，xz 827 MiB，
+**已实跑出片（r9）**：`GammaOSCore-NGP45HT-20261201-v44-minimal.img`（5,451,564,032 B，xz 827 MiB，
 比 v43r4 的 1.90 GiB 小 57.5%）。哈希与校验记录见仓库根 `SHA256SUMS-v44-minimal.txt`。
 **r1 已作废**：它把 `adservices.apex` 的一个块清零，开机过 logo 后黑屏，详见「坑 3」。
 r2 已在设备上验过开机与清空模拟器；r3 在其上追加两项体验改动（默认开 Wi-Fi、root 管理器内置）。
+
+### r7–r9：root 探测、向导自动跳页、卸载返装
+
+| 版本 | 改动 |
+| --- | --- |
+| r7 | 补 `/system/bin/su`（垫片脚本 0755）：MT管理器/libsu 只认 `/system/bin/su`、`/system/xbin/su`、`/sbin/su`、`/data/local/bin/su`，本机厂商 su 只在 `/vendor/bin/su`；且厂商 su 遇 `-v` 会掉进交互 shell 挂住，垫片负责回版本、丢 `-mm`、其余转给厂商 su |
+| r8 | ① fixup 的「首启默认开 Wi-Fi」移到 `/data/setupcompleted` 之后 —— 开机就开会令向导网络页立刻自动跳到下一步；② `customization.sh` 加一次性 marker，避免每次开机 `pm install` 把玩家卸载的内置应用装回来 |
+| r9 | r8 的 marker 写在 `/data/ngp/`（`root:root 0700`），而该服务以 **system uid** 跑，既 stat 不到也写不进，init 日志 `exited with status 1`；marker 改到 `/data/system/customization-done`，写入用 `touch` |
+
+**MT 管理器的 root 最终没有解决**，且不是配置问题：
+
+```
+/su 执行链实测：MT(uid 10095) → /system/bin/su 垫片 → /vendor/bin/su
+vendor su 返回：su: cannot set uid 0: Operation not permitted
+```
+
+`/vendor/bin/su` 是 4755、`/vendor` 无 `nosuid`、MT 进程 `NoNewPrivs=0` —— 但 app 进程仍拿不到 setuid 提权。
+本机内核虽 `CONFIG_KSU=y`、176 个 `ksu_*` 符号，但 **sucompat 钩子没生效**（app 执行 `/system/bin/su`
+跑的就是这个脚本，内核没拦截；此前 su 文件不存在时 `stat` 也没被伪造），即内核只在编译时开了 KSU、
+调用点没打补丁。启动 ksud 无用，改 ramdisk 也无用（本机也没有 boot 分区：p1 uboot + p3 FAT 的
+`Image`/`initrd.zst`/`extlinux.conf`）。真要 root 只能重编内核，已评估放弃。
 
 ### r6：摇杆灯恢复
 

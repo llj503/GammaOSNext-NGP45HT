@@ -1,4 +1,4 @@
-# v44-minimal 镜像校验清单（2026-12-03 r6：去模拟器/nano/手柄拼音/悬浮窗；摇杆灯保留）
+# v44-minimal 镜像校验清单（2026-12-04 r9：marker 改 /data/system —— r8 的 /data/ngp 对 system uid 不可 stat）
 #
 # r1（2026-12-01）有致命 bug：清零步骤跑在 e2fsck 之前，把 debugfs 删除后「在用却标空闲」
 # 的两个块清掉了 —— 其中一块属于 /system/apex/com.android.adservices.apex，另一块属于
@@ -17,13 +17,11 @@ sha256   bdbe66b484ff7aefdacf85ac0aaaa1b78138e4ea8b23745d9e5e1ecc97c7d6df  Gamma
 size     5451564032
 xz-size  2041987380
 
-# ---- 交付物：极简版 r6（唯一有效版本，摇杆灯保留）----
-md5      ca697fb2bcad4032e44dbe2fb3ac23ba  GammaOSCore-NGP45HT-20261201-v44-minimal.img
-sha256   22e6360f7952122a856e0489acfd09a3c3745d928c0be55eb5728ea4155d09a7  GammaOSCore-NGP45HT-20261201-v44-minimal.img
+# ---- 交付物：极简版 r9（唯一有效版本）----
+md5      75a990251343bcf9136824a459501e36  GammaOSCore-NGP45HT-20261201-v44-minimal.img
 size     5451564032
-md5      6499062b1ccff2de75ad576a562684cf  GammaOSCore-NGP45HT-20261201-v44-minimal.img.xz
-sha256   b189c6357e22800b5f748fee4b52c03d0e8a693c12626428e2b03f72bdb2da7c  GammaOSCore-NGP45HT-20261201-v44-minimal.img.xz
-xz-size  865148444
+md5      e0675d935d45f3b20c4292cafd27ea9d  GammaOSCore-NGP45HT-20261201-v44-minimal.img.xz
+xz-size  865152364
 
 # ---- 历史版本（均被 r6 取代）----
 md5      2f10fc9ecf1fafec4df9bf5733cc84bb  r2 img（设备验证过开机）[被取代]
@@ -106,3 +104,24 @@ p5 vendor 空闲 112 → 313 MiB（+201 MiB）
 # 手柄拼音（NgpIme + 安装源）与悬浮窗（NgpOverlay + /bin/ngp-overlay）仍移除。
 # 校验：p4 e2fsck -fn clean（6649 文件）；逐文件比对与基线差异 0；xz -t 通过；
 #      xz -dc | md5sum = ca697fb2…（与裸镜像一致）
+
+# ---- r7/r8 变更 ----
+# r7：补 /system/bin/su（su 垫片脚本，0755）。MT 管理器/libsu 只认
+#     /system/bin/su / /system/xbin/su / /sbin/su / /data/local/bin/su 这些路径，
+#     而本机厂商 su 只在 /vendor/bin/su；且厂商 su 遇 -v 会掉进交互 shell 挂住，
+#     所以垫片负责：-v 直接回版本、丢掉 -mm/--mount-master、其余转 /vendor/bin/su。
+# r8：① fixup 的「首启默认开 Wi-Fi」改到 /data/setupcompleted 之后触发 ——
+#        开机就开会让向导的网络页立刻自动跳到下一步；
+#     ② customization.sh 加一次性 marker /data/ngp/customization-done ——
+#        原条件 `[ ! -d /data/setupcompleted ]`（对文件恒真）+ persist.sys.device_provisioned
+#        从不设置，导致每次开机都跑 pm install，玩家卸载内置应用后重启会被装回来。
+#     校验：patch_customization 3 行变更 sh -n OK；fixup md5 afaf6d06…（1166 行）；
+#          /system/bin/su 断言 OK；xz -t 通过。
+
+# ---- r9：修 r8 的一次性 marker 失效 ----
+# customization.sh 由 init 以 **system uid** 运行（init.rc: user system / group system），
+# 而 /data/ngp 是 root:root 0700 —— system 无法 stat 里面的文件，
+# `[ ! -e /data/ngp/customization-done ]` 恒真，且 `: > /data/ngp/...` 触发重定向错误，
+# 非交互 sh 直接退出（实测 init 日志 "exited with status 1"）。于是每次开机都重跑 pm install。
+# r9 把 marker 改到 /data/system/customization-done（system 可写），写入用 touch 不用重定向。
+# 设备侧 stopgap：chmod 0711 /data/ngp 后重启，服务 "exited with status 0"（已实测）。

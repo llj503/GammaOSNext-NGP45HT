@@ -263,20 +263,53 @@ $PYX "$SURG" put "$P4IMG" "$APPS" /system/etc/gammaos/apps.list 0100644 0 0 \
 # 加载 /data/user_de/0/<pkg>/cache/main.jar，system app 下该路径不可写，
 # 直接 FATAL「Writable dex file ... is not allowed」并弹 Application Error。
 # 需要实验时 KSU_AS_SYSTEM_APP=1 打开。
-if [ "${KSU_AS_SYSTEM_APP:-0}" = 1 ]; then
-KSU=$WORK/KernelSUNext.apk
+# customization.sh 每次开机都会跑，且 `-d /data/setupcompleted` 对文件恒真、
+# persist.sys.device_provisioned 这台机器从不设置 —— 于是玩家卸载内置应用后重启会被装回来。
+# 打补丁：加一次性 marker /data/ngp/customization-done，让它只在首启生效。
 CUST_ORIG=$WORK/customization.orig.sh
 CUST=$WORK/customization.patched.sh
-command rm -f "$KSU" "$CUST_ORIG" "$CUST"
-$PYX "$SURG" dump "$P4IMG" /system/etc/KernelSUNext.apk "$KSU" 2>&1 | tee -a "$LOG"
-say "  -- 写入 /system/app/KernelSUNext/KernelSUNext.apk（$(stat -c %s "$KSU") B）"
-$PYX "$SURG" put "$P4IMG" "$KSU" /system/app/KernelSUNext/KernelSUNext.apk 0100644 0 0 2>&1 | tee -a "$LOG"
+command rm -f "$CUST_ORIG" "$CUST"
 $PYX "$SURG" dump "$P4IMG" /system/bin/customization.sh "$CUST_ORIG" 2>&1 | tee -a "$LOG"
 $PYX "$PATCHCUST" "$CUST_ORIG" "$CUST" 2>&1 | tee -a "$LOG" || die "customization.sh 补丁失败"
 $PYX "$SURG" put "$P4IMG" "$CUST" /system/bin/customization.sh 0100755 0 2000 2>&1 | tee -a "$LOG"
+
+if [ "${KSU_AS_SYSTEM_APP:-0}" = 1 ]; then
+KSU=$WORK/KernelSUNext.apk
+command rm -f "$KSU"
+$PYX "$SURG" dump "$P4IMG" /system/etc/KernelSUNext.apk "$KSU" 2>&1 | tee -a "$LOG"
+say "  -- 写入 /system/app/KernelSUNext/KernelSUNext.apk（$(stat -c %s "$KSU") B）"
+$PYX "$SURG" put "$P4IMG" "$KSU" /system/app/KernelSUNext/KernelSUNext.apk 0100644 0 0 2>&1 | tee -a "$LOG"
 else
 say "  -- root 管理器：保持首启 pm install 到 /data/app（system app 会让它崩）"
 fi
+
+# MT 管理器 / libsu 的 su 候选路径是：/data/local/bin/su、/data/local/su、/data/local/xbin/su、
+# /sbin/su、/su/bin/su、/system/bin/failsafe/su、/system/bin/su、/system/sd/xbin/su、/system/xbin/su
+# —— 里面**没有** /vendor/bin/su。本机厂商 su 只在 /vendor/bin，所以补一份到 /system/bin，
+# 保留 setuid 位，root 类工具（MT、Titanium 等）才能探测到。
+# 不能直接把厂商 su 二进制复制过来：它只认 -c，遇到 -v/--mount-master 会掉进交互 shell 挂住，
+# 而 libsu / MT 正是用 `su -v` 探测 root 的。这里写一个垫片：挡掉探测、过滤挂载命名空间参数、
+# 其余原样转给 /vendor/bin/su。
+SU_SHIM=$WORK/su.shim
+cat > "$SU_SHIM" <<'SHIM'
+#!/system/bin/sh
+# ngp45ht su 垫片：厂商 su 只认 -c，-v/--mount-master 会掉进交互 shell 挂住，
+# 而 libsu / MT 管理器正是用它探测 root，所以先把探测请求挡掉。
+for a in "$@"; do
+  case "$a" in
+    -v|--version|-V) echo "ngp45ht-su 1.0 (vendor setuid backend)"; exit 0 ;;
+  esac
+done
+args=""
+for a in "$@"; do
+  case "$a" in
+    -mm|--mount-master|--mount-namespace) ;;
+    *) args="$args \"$(printf '%s' "$a" | sed 's/"/\\"/g')\"" ;;
+  esac
+done
+eval "exec /vendor/bin/su $args"
+SHIM
+$PYX "$SURG" put "$P4IMG" "$SU_SHIM" /system/bin/su 0100755 0 0 2>&1 | tee -a "$LOG"
 
 # 顺序不能反：debugfs 的 rm 会留下少量「在用却标空闲」的块，先 e2fsck 修位图，
 # 确认干净之后才允许清零 —— 否则会把 apex / odex 这些在用块清零（v44 首版黑屏根因）。
@@ -397,6 +430,9 @@ fi
 $PYX "$SURG" exists "$OUT?offset=$P4_OFF" /system/etc/KernelSUNext.apk >/dev/null 2>&1 \
     && say "  OK   /system/etc/KernelSUNext.apk 安装源仍在（首启 pm install 用）" \
     || { say "  FAIL 安装源丢失"; fail=1; }
+$PYX "$SURG" exists "$OUT?offset=$P4_OFF" /system/bin/su >/dev/null 2>&1 \
+    && say "  OK   /system/bin/su 已补（libsu 候选路径）" \
+    || { say "  FAIL /system/bin/su 缺失"; fail=1; }
 for q in /system/app/JoystickLedPicker/JoystickLedPicker.apk; do
     $PYX "$SURG" exists "$OUT?offset=$P4_OFF" "$q" >/dev/null 2>&1 \
         && say "  OK   摇杆灯保留 $q" || { say "  FAIL 摇杆灯缺失 $q"; fail=1; }

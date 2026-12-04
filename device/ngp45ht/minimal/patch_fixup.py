@@ -32,12 +32,14 @@ fi
 
 
 WIFI_ON_BLOCK = """
-# ⓪a-2 极简镜像首次开机默认打开 Wi-Fi：没预置任何模拟器，Aurora Store 是玩家唯一的
-# 安装入口，Wi-Fi 关着等于没有入口。只做一次（marker），之后玩家自己关掉不会被强行打开。
-if [ ! -e /data/ngp/wifi-default-on ]; then
+# ⓪a-2 极简镜像在**向导完成后**默认打开 Wi-Fi：没预置任何模拟器，Aurora Store 是玩家唯一的
+# 安装入口。只做一次（marker），之后玩家自己关掉不会被强行打开。
+# 注意：必须等向导跑完（/data/setupcompleted）再开 Wi-Fi。开机就开的话，向导的"网络"
+# 页会立刻检测到已连接并自动跳到下一步，玩家来不及看清/操作。向导结束后再开，体验等价。
+if [ ! -e /data/ngp/wifi-default-on ] && [ -e /data/setupcompleted ]; then
     mkdir -p /data/ngp 2>/dev/null
     if svc wifi enable 2>/dev/null; then
-        log -t $TAG "wifi: enabled by default (first boot)"
+        log -t $TAG "wifi: enabled after setup wizard (first boot)"
         : > /data/ngp/wifi-default-on 2>/dev/null
     fi
 fi

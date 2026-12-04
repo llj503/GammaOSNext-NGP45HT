@@ -479,7 +479,7 @@ azahar-nano: perf: game 55.5 fps, system 54.5 fps, speed 93%
 | p5 vendor（+201 MiB 空闲） | `/etc/ngp/emulators`（ARMSX2 71.5 / Azahar 47.9 / Vita3K+ 23.9 / NetherSX2 20.6 MiB）、`/azahar` core 36.5 MiB、`/app/NgpOverlay`（悬浮窗开关）、azahar 预置配置 |
 | 保留 | LANGOS 前端、MiXplorer、Aurora Store、KernelSU-Next 管理器、电源灯、**摇杆灯（r6 起恢复）**、GammaEQ、设置/文件等系统件 |
 | 追加体验 | `ngp-fixup.sh` 首启默认开 Wi-Fi（marker 只生效一次）；`_APPS7` 复查清单缩成 2 个包（否则每次开机重跑 setup.sh） |
-| 交付 | `GammaOSCore-NGP45HT-20261201-v44-minimal.img` md5 `ca697fb2bcad4032e44dbe2fb3ac23ba`，xz 865,148,444 B（比 v43r4 的 1.90 GiB 小 57.6%） |
+| 交付 | `GammaOSCore-NGP45HT-20261201-v44-minimal.img` md5 `75a990251343bcf9136824a459501e36`，xz 865,152,364 B（比 v43r4 的 1.90 GiB 小 57.6%） |
 
 ### 三个必须记住的坑
 
@@ -512,3 +512,17 @@ java.lang.SecurityException: Writable dex file
 电源菜单里那项属于 framework.jar 硬编码添加，不读 `config_globalActionsList`（改 token、改资源、
 查 RRO 均无效，已在设备上实测）。nano 已从镜像移除，该项点了没反应，**决定保留不删**：
 彻底去掉需要改 boot classpath 的 dex + oat，风险不成比例。
+
+### 后续修正（r7–r9）
+
+| 版本 | 原因 | 改法 |
+| --- | --- | --- |
+| r7 | MT管理器/libsu 的 su 候选路径里**没有** `/vendor/bin/su`；且厂商 su 撞到 `-v` 会掉进交互 shell 挂住 | 补 `/system/bin/su` 垫片（0755）：`-v` 回版本、丢 `-mm`、其余转 `/vendor/bin/su` |
+| r8 | fixup 首启就开 Wi-Fi，向导网络页一检测到已连就自动跳页 | `svc wifi enable` 移到 `/data/setupcompleted` 之后 |
+| r8 | `customization.sh` 的闸门 `[ ! -d /data/setupcompleted ]` 对文件恒真、`persist.sys.device_provisioned` 从不设置 → **每次开机**都 `pm install`，玩家卸载的内置应用被装回来 | 加一次性 marker |
+| r9 | 上面这个 marker 写在 `/data/ngp/`（`root:root 0700`），而该服务以 **system uid** 运行：stat 不到、`>` 重定向还触发非交互 sh 退出（init 日志 `exited with status 1`） | marker 改 `/data/system/customization-done`，写入用 `touch`；设备侧 stopgap：`chmod 0711 /data/ngp` |
+
+**MT 管理器 root 结论（已放弃）**：厂商 su 是 setuid 二进制，但 app 进程无法借此提权，实测
+`su: cannot set uid 0: Operation not permitted`；本机 `CONFIG_KSU=y` 只是编译开关，内核 sucompat 调用点
+未打补丁（app 执行 `/system/bin/su` 落到的就是我们自己的脚本，`stat` 也不伪造），ksud 起了也没用。
+本机无 boot 分区（p1 uboot + p3 FAT 存 `Image`/`initrd.zst`），只能重编内核才能真 root。
