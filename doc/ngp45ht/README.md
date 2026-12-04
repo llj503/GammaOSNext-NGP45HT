@@ -479,7 +479,7 @@ azahar-nano: perf: game 55.5 fps, system 54.5 fps, speed 93%
 | p5 vendor（+201 MiB 空闲） | `/etc/ngp/emulators`（ARMSX2 71.5 / Azahar 47.9 / Vita3K+ 23.9 / NetherSX2 20.6 MiB）、`/azahar` core 36.5 MiB、`/app/NgpOverlay`（悬浮窗开关）、azahar 预置配置 |
 | 保留 | LANGOS 前端、MiXplorer、Aurora Store、KernelSU-Next 管理器、电源灯、**摇杆灯（r6 起恢复）**、GammaEQ、设置/文件等系统件 |
 | 追加体验 | `ngp-fixup.sh` 首启默认开 Wi-Fi（marker 只生效一次）；`_APPS7` 复查清单缩成 2 个包（否则每次开机重跑 setup.sh） |
-| 交付 | `GammaOSCore-NGP45HT-20261201-v44-minimal.img` md5 `75a990251343bcf9136824a459501e36`，xz 865,152,364 B（比 v43r4 的 1.90 GiB 小 57.6%） |
+| 交付 | `GammaOSCore-NGP45HT-20261204-v44r10-minimal.img` md5 `7cd74bcb698e25736c304fd449aec6ab`，xz 865,156,668 B（比 v43r4 的 1.90 GiB 小 57.6%） |
 
 ### 三个必须记住的坑
 
@@ -521,6 +521,7 @@ java.lang.SecurityException: Writable dex file
 | r8 | fixup 首启就开 Wi-Fi，向导网络页一检测到已连就自动跳页 | `svc wifi enable` 移到 `/data/setupcompleted` 之后 |
 | r8 | `customization.sh` 的闸门 `[ ! -d /data/setupcompleted ]` 对文件恒真、`persist.sys.device_provisioned` 从不设置 → **每次开机**都 `pm install`，玩家卸载的内置应用被装回来 | 加一次性 marker |
 | r9 | 上面这个 marker 写在 `/data/ngp/`（`root:root 0700`），而该服务以 **system uid** 运行：stat 不到、`>` 重定向还触发非交互 sh 退出（init 日志 `exited with status 1`） | marker 改 `/data/system/customization-done`，写入用 `touch`；设备侧 stopgap：`chmod 0711 /data/ngp` |
+| r10 | 卸载内置应用后重启被装回来：`ngp_postwizard` 每次 `boot_completed` 都跑，`_setup_missing` 非空就删 `/data/setupcompleted`，下次开机主块再跑 `setup.sh` 全量重装 | 首启成功后写 `/data/ngp/provisioned` 做「永不复装」闸门（两处运行条件 + 两处删 marker 都加保护），并把 `persist.gammaos.setupwizard_run` 归零 |
 
 **MT 管理器 root 结论（已放弃）**：厂商 su 是 setuid 二进制，但 app 进程无法借此提权，实测
 `su: cannot set uid 0: Operation not permitted`；本机 `CONFIG_KSU=y` 只是编译开关，内核 sucompat 调用点
