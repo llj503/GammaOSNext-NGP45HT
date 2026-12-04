@@ -13,10 +13,10 @@
 # 写盘后：回读 cmp 逐字节比对 + sgdisk -v 复核分区表
 set -euo pipefail
 
-IMG=${IMG:-/home/llj503/ngp45htgammaos/GammaOSCore-NGP45HT-20261201-v44-minimal.img}
+IMG=${IMG:-/home/llj503/ngp45htgammaos/GammaOSCore-NGP45HT-20261204-v44r10-minimal.img}
 TARGET=${1:-/dev/sda}
 DRY=${DRY:-0}
-EXPECT_MD5=75a990251343bcf9136824a459501e36
+EXPECT_MD5=7cd74bcb698e25736c304fd449aec6ab
 
 die() { echo "!! $*" >&2; exit 1; }
 [ -f "$IMG" ] || die "镜像不存在：$IMG"

@@ -1,4 +1,4 @@
-# v44-minimal 镜像校验清单（2026-12-04 r9：marker 改 /data/system —— r8 的 /data/ngp 对 system uid 不可 stat）
+# v44-minimal 镜像校验清单（2026-12-04 r10：首启安装加 provisioned 闸门，卸载后不再复装）
 #
 # r1（2026-12-01）有致命 bug：清零步骤跑在 e2fsck 之前，把 debugfs 删除后「在用却标空闲」
 # 的两个块清掉了 —— 其中一块属于 /system/apex/com.android.adservices.apex，另一块属于
@@ -17,11 +17,11 @@ sha256   bdbe66b484ff7aefdacf85ac0aaaa1b78138e4ea8b23745d9e5e1ecc97c7d6df  Gamma
 size     5451564032
 xz-size  2041987380
 
-# ---- 交付物：极简版 r9（唯一有效版本）----
-md5      75a990251343bcf9136824a459501e36  GammaOSCore-NGP45HT-20261201-v44-minimal.img
+# ---- 交付物：极简版 r10（唯一有效版本）----
+md5      7cd74bcb698e25736c304fd449aec6ab  GammaOSCore-NGP45HT-20261204-v44r10-minimal.img
 size     5451564032
-md5      e0675d935d45f3b20c4292cafd27ea9d  GammaOSCore-NGP45HT-20261201-v44-minimal.img.xz
-xz-size  865152364
+md5      14ae60cce6f4e59e552d24ed51350e13  GammaOSCore-NGP45HT-20261204-v44r10-minimal.img.xz
+xz-size  865156668
 
 # ---- 历史版本（均被 r6 取代）----
 md5      2f10fc9ecf1fafec4df9bf5733cc84bb  r2 img（设备验证过开机）[被取代]
@@ -30,8 +30,8 @@ md5      b599f88893586f290874821e26b8b85c  r5 img（去手柄拼音/悬浮窗/�
 md5      c4d8dc6b0bd508a9a3d7d84d60a001c2  r4 img（同上 + 去 NGP 小应用）[被取代]
 
 # ---- 作废版本（r1，2026-12-01，adservices.apex 被清零导致黑屏）----
-md5      c0b8e39df23c0240402dad6a8e00c1b2  GammaOSCore-NGP45HT-20261201-v44-minimal.img   [作废]
-md5      9a84e5ca3cd881c87a64fbf413522559  GammaOSCore-NGP45HT-20261201-v44-minimal.img.xz [作废]
+md5      c0b8e39df23c0240402dad6a8e00c1b2  GammaOSCore-NGP45HT-20261204-v44r10-minimal.img   [作废]
+md5      9a84e5ca3cd881c87a64fbf413522559  GammaOSCore-NGP45HT-20261204-v44r10-minimal.img.xz [作废]
 
 # ---- 镜像内载荷 ----
 md5      ea76c5ed8febca1dbbeff43cb140a381  system/etc/gammaos/apps.list   (2 行：MiXplorer + Aurora Store)
@@ -125,3 +125,19 @@ p5 vendor 空闲 112 → 313 MiB（+201 MiB）
 # 非交互 sh 直接退出（实测 init 日志 "exited with status 1"）。于是每次开机都重跑 pm install。
 # r9 把 marker 改到 /data/system/customization-done（system 可写），写入用 touch 不用重定向。
 # 设备侧 stopgap：chmod 0711 /data/ngp 后重启，服务 "exited with status 0"（已实测）。
+
+# ---- r10：卸载复装的真正根因不在 customization.sh，而在 fixup 的重试逻辑 ----
+# ngp_postwizard 每次 boot_completed 都跑；`_setup_missing` 非空（玩家卸载了 apps.list 里的应用）
+# 就执行 `rm -rf /data/setupcompleted`，下一次开机主块发现 marker 不在 -> 再跑 setup.sh -> 全量重装。
+# 这是原厂"首启没装全就重试"的设计，没考虑玩家主动卸载。
+# r10 改法（patch_fixup.py T5）：
+#   1) 两处 setup.sh 运行条件加 `[ ! -e /data/ngp/provisioned ]`
+#   2) 两处 `rm -rf /data/setupcompleted` 加 `[ ! -e /data/ngp/provisioned ]` 保护
+#   3) 两处安装成功分支写 /data/ngp/provisioned
+#   4) 已完成机器 `setprop persist.gammaos.setupwizard_run 0`（别让 init 再拉 gammaossetupwizard）
+# 设备侧无法热修（改的是 /vendor/bin/ngp-fixup.sh，只读分区），必须重刷。
+
+# ---- 文件名更新（2026-12-04）----
+# 统一命名为版次后缀，避免与 r1-r9 混用：
+#   GammaOSCore-NGP45HT-20261204-v44r10-minimal.img(.xz)
+# 文件内容与重命名前逐字节相同（md5 7cd74bcb… / xz 14ae60cc…），仅改文件名。

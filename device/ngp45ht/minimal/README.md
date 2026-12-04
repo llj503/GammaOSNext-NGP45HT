@@ -3,7 +3,7 @@
 不重编系统，只对 v43r4 的 p4(system) / p5(vendor) 做**文件删除 + 两个文件覆盖**，
 GPT 与 p1..p3、p6..p9 字节级不动。模拟器（含 RetroArch）与 nano 前端全部由玩家自行安装。
 
-**已实跑出片（r9）**：`GammaOSCore-NGP45HT-20261201-v44-minimal.img`（5,451,564,032 B，xz 827 MiB，
+**已实跑出片（r9）**：`GammaOSCore-NGP45HT-20261204-v44r10-minimal.img`（5,451,564,032 B，xz 827 MiB，
 比 v43r4 的 1.90 GiB 小 57.5%）。哈希与校验记录见仓库根 `SHA256SUMS-v44-minimal.txt`。
 **r1 已作废**：它把 `adservices.apex` 的一个块清零，开机过 logo 后黑屏，详见「坑 3」。
 r2 已在设备上验过开机与清空模拟器；r3 在其上追加两项体验改动（默认开 Wi-Fi、root 管理器内置）。

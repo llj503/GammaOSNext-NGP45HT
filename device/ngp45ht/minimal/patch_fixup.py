@@ -76,6 +76,57 @@ def patch_ime(text):
     return text, None
 
 
+def patch_provisioned(text):
+    """首启安装只做一次：用 /data/ngp/provisioned 做「永不复装」闸门。"""
+    edits = []
+
+    # 1) 两处 setup.sh 运行条件都加 provisioned 守卫
+    conds = (
+        'if [ -x /system/bin/setup.sh ] && [ ! -e /data/setupcompleted ]; then',
+        'if [ "$_WIZARD_ACTIVE" = 0 ] && [ -x /system/bin/setup.sh ] && [ ! -e /data/setupcompleted ]; then',
+    )
+    for anchor in conds:
+        if text.count(anchor) != 1:
+            return None, 'T5a: 运行条件锚点 %d 次：%s' % (text.count(anchor), anchor[:50])
+        text = text.replace(
+            anchor,
+            anchor.replace('; then', ' \\\n   && [ ! -e /data/ngp/provisioned ]; then'))
+    edits.append('cond x2')
+
+    # 2) 两处删标记：首启失败重试时仍要能删，provisioned 之后永不删
+    old_rm = '[ -e /data/setupcompleted ] && rm -rf /data/setupcompleted 2>/dev/null'
+    if text.count(old_rm) != 2:
+        return None, 'T5b: rm 锚点 %d 次（期望 2）' % text.count(old_rm)
+    text = text.replace(
+        old_rm,
+        '[ -e /data/setupcompleted ] && [ ! -e /data/ngp/provisioned ] \\\n'
+        '        && rm -rf /data/setupcompleted 2>/dev/null')
+    edits.append('rm x2')
+
+    # 3) 两处「安装成功」分支写 provisioned
+    ok1 = '        echo "OK: 7/7 apps installed" >> "$_PLOG" 2>/dev/null'
+    ok2 = '        echo "OK: 7/7 apps installed" >> "$_STATUS" 2>/dev/null'
+    if ok1 not in text or ok2 not in text:
+        return None, 'T5c: OK 分支锚点缺失'
+    touch = '\n        mkdir -p /data/ngp 2>/dev/null; touch /data/ngp/provisioned 2>/dev/null'
+    text = text.replace(ok1, ok1 + touch).replace(ok2, ok2 + touch)
+    edits.append('ok x2')
+
+    # 4) 已完成首启的机器：把 init 触发器归零，别再拉 gammaossetupwizard
+    old_obs = ('    # 已完成首启的机器只做观测，不干预：用户主动卸载 app 不该被强制装回来。\n'
+               '    _AFTER=$(_setup_missing)')
+    if old_obs not in text:
+        return None, 'T5d: 观测分支锚点缺失'
+    text = text.replace(old_obs,
+                        '    # 已完成首启的机器只做观测，不干预：用户主动卸载 app 不该被强制装回来。\n'
+                        '    # 顺手把 init 的触发器归零，避免每次 boot_completed 再拉 gammaossetupwizard。\n'
+                        '    setprop persist.gammaos.setupwizard_run 0 2>/dev/null\n'
+                        '    _AFTER=$(_setup_missing)')
+    edits.append('prop')
+    print('    T5: ' + ', '.join(edits))
+    return text, None
+
+
 def main(src, dst):
     text = open(src, encoding='utf-8').read()
     orig = text
@@ -129,6 +180,15 @@ def main(src, dst):
         'fi\n'
     )
     text = text[:start] + wrapped + text[end:]
+
+    # ---- T5: 首启安装只做一次（provisioned 闸门）---------------------------
+    # 现象：玩家卸载 apps.list 里的应用，重启又被装回来。
+    # 链路：ngp_postwizard 每次 boot_completed 都跑，_setup_missing 非空就删
+    #       /data/setupcompleted；下次开机主块发现 marker 不在 -> 再跑 setup.sh -> 重装。
+    text, err = patch_provisioned(text)
+    if err:
+        print('FAIL ' + err)
+        return 1
 
     # ---- 断言 ---------------------------------------------------------------
     if text.count('"$MINIMAL" = 1') < 2 or 'MINIMAL=1' not in text:
